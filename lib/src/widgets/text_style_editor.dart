@@ -107,6 +107,7 @@ class TextStyleEditor extends StatelessWidget {
       case FontWeight.w900:
         return 'w900';
     }
+    return 'w400';
   }
 }
 

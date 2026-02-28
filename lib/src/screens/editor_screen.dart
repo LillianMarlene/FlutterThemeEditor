@@ -62,12 +62,9 @@ class EditorScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 8),
-              TextFormField(
-                decoration: const InputDecoration(labelText: 'Font family (optional)'),
-                initialValue: theme.fontFamily ?? '',
-                onFieldSubmitted: (value) => controller.update(
-                  (current) => current.copyWith(fontFamily: value.trim().isEmpty ? null : value.trim()),
-                ),
+              Text(
+                'Font family editing is not available in the current Flutter SDK.',
+                style: Theme.of(context).textTheme.labelMedium,
               ),
             ],
           ),
@@ -234,7 +231,7 @@ class EditorScreen extends StatelessWidget {
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Filled inputs'),
-                value: theme.inputDecorationTheme.filled ?? false,
+                value: theme.inputDecorationTheme.filled,
                 onChanged: (value) => controller.update(
                   (current) => current.copyWith(
                     inputDecorationTheme: current.inputDecorationTheme.copyWith(filled: value),
@@ -475,6 +472,341 @@ class EditorScreen extends StatelessWidget {
                 onChanged: (value) => controller.update(
                   (current) => current.copyWith(
                     tabBarTheme: current.tabBarTheme.copyWith(indicatorColor: value),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SectionCard(
+          title: 'Snack bars',
+          child: Column(
+            children: [
+              ColorPickerField(
+                label: 'Background',
+                color: theme.snackBarTheme.backgroundColor ?? colorScheme.inverseSurface,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    snackBarTheme: current.snackBarTheme.copyWith(backgroundColor: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Text color',
+                color: theme.snackBarTheme.contentTextStyle?.color ?? colorScheme.onInverseSurface,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    snackBarTheme: current.snackBarTheme.copyWith(
+                      contentTextStyle:
+                          (current.snackBarTheme.contentTextStyle ?? const TextStyle()).copyWith(color: value),
+                    ),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Action text color',
+                color: theme.snackBarTheme.actionTextColor ?? colorScheme.primary,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    snackBarTheme: current.snackBarTheme.copyWith(actionTextColor: value),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Elevation',
+                value: theme.snackBarTheme.elevation ?? 4,
+                min: 0,
+                max: 12,
+                divisions: 12,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    snackBarTheme: current.snackBarTheme.copyWith(elevation: value),
+                  ),
+                ),
+              ),
+              DropdownField<SnackBarBehavior>(
+                label: 'Behavior',
+                value: theme.snackBarTheme.behavior ?? SnackBarBehavior.fixed,
+                items: const [
+                  DropdownMenuItem(value: SnackBarBehavior.fixed, child: Text('Fixed')),
+                  DropdownMenuItem(value: SnackBarBehavior.floating, child: Text('Floating')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    controller.update(
+                      (current) => current.copyWith(
+                        snackBarTheme: current.snackBarTheme.copyWith(behavior: value),
+                      ),
+                    );
+                  }
+                },
+              ),
+              DoubleSliderField(
+                label: 'Corner radius',
+                value: _shapeRadius(theme.snackBarTheme.shape) ?? 12,
+                min: 0,
+                max: 28,
+                divisions: 28,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    snackBarTheme: current.snackBarTheme.copyWith(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(value)),
+                    ),
+                  ),
+                ),
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Show close icon'),
+                value: theme.snackBarTheme.showCloseIcon ?? false,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    snackBarTheme: current.snackBarTheme.copyWith(showCloseIcon: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Close icon color',
+                color: theme.snackBarTheme.closeIconColor ?? colorScheme.onInverseSurface,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    snackBarTheme: current.snackBarTheme.copyWith(closeIconColor: value),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SectionCard(
+          title: 'Dialogs',
+          child: Column(
+            children: [
+              ColorPickerField(
+                label: 'Background',
+                color: theme.dialogTheme.backgroundColor ?? colorScheme.surface,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    dialogTheme: current.dialogTheme.copyWith(backgroundColor: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Surface tint',
+                color: theme.dialogTheme.surfaceTintColor ?? colorScheme.surfaceTint,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    dialogTheme: current.dialogTheme.copyWith(surfaceTintColor: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Title text color',
+                color: theme.dialogTheme.titleTextStyle?.color ?? colorScheme.onSurface,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    dialogTheme: current.dialogTheme.copyWith(
+                      titleTextStyle:
+                          (current.dialogTheme.titleTextStyle ?? theme.textTheme.titleLarge ?? const TextStyle())
+                              .copyWith(color: value),
+                    ),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Content text color',
+                color: theme.dialogTheme.contentTextStyle?.color ?? colorScheme.onSurfaceVariant,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    dialogTheme: current.dialogTheme.copyWith(
+                      contentTextStyle:
+                          (current.dialogTheme.contentTextStyle ?? theme.textTheme.bodyMedium ?? const TextStyle())
+                              .copyWith(color: value),
+                    ),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Elevation',
+                value: theme.dialogTheme.elevation ?? 6,
+                min: 0,
+                max: 24,
+                divisions: 24,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    dialogTheme: current.dialogTheme.copyWith(elevation: value),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Corner radius',
+                value: _shapeRadius(theme.dialogTheme.shape) ?? 24,
+                min: 0,
+                max: 32,
+                divisions: 32,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    dialogTheme: current.dialogTheme.copyWith(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(value)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SectionCard(
+          title: 'Navigation bar',
+          child: Column(
+            children: [
+              ColorPickerField(
+                label: 'Background',
+                color: theme.navigationBarTheme.backgroundColor ?? colorScheme.surface,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    navigationBarTheme: current.navigationBarTheme.copyWith(backgroundColor: value),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Elevation',
+                value: theme.navigationBarTheme.elevation ?? 0,
+                min: 0,
+                max: 12,
+                divisions: 12,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    navigationBarTheme: current.navigationBarTheme.copyWith(elevation: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Indicator color',
+                color: theme.navigationBarTheme.indicatorColor ?? colorScheme.primaryContainer,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    navigationBarTheme: current.navigationBarTheme.copyWith(indicatorColor: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Selected label color',
+                color: _navLabelColor(theme.navigationBarTheme, true, colorScheme.primary),
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    navigationBarTheme:
+                        _updateNavLabelColors(current.navigationBarTheme, current.textTheme, selected: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Unselected label color',
+                color: _navLabelColor(theme.navigationBarTheme, false, colorScheme.onSurfaceVariant),
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    navigationBarTheme:
+                        _updateNavLabelColors(current.navigationBarTheme, current.textTheme, unselected: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Selected icon color',
+                color: _navIconColor(theme.navigationBarTheme, true, colorScheme.primary),
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    navigationBarTheme: _updateNavIconColors(current.navigationBarTheme, selected: value),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Unselected icon color',
+                color: _navIconColor(theme.navigationBarTheme, false, colorScheme.onSurfaceVariant),
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    navigationBarTheme: _updateNavIconColors(current.navigationBarTheme, unselected: value),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SectionCard(
+          title: 'Tooltips',
+          child: Column(
+            children: [
+              ColorPickerField(
+                label: 'Background',
+                color: _tooltipBackground(theme.tooltipTheme, colorScheme.inverseSurface),
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    tooltipTheme: current.tooltipTheme.copyWith(
+                      decoration: _tooltipDecoration(current.tooltipTheme, value, _tooltipRadius(current.tooltipTheme)),
+                    ),
+                  ),
+                ),
+              ),
+              ColorPickerField(
+                label: 'Text color',
+                color: theme.tooltipTheme.textStyle?.color ?? colorScheme.onInverseSurface,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    tooltipTheme: current.tooltipTheme.copyWith(
+                      textStyle: (current.tooltipTheme.textStyle ?? const TextStyle()).copyWith(color: value),
+                    ),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Corner radius',
+                value: _tooltipRadius(theme.tooltipTheme) ?? 6,
+                min: 0,
+                max: 20,
+                divisions: 20,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    tooltipTheme: current.tooltipTheme.copyWith(
+                      decoration: _tooltipDecoration(current.tooltipTheme, _tooltipBackground(current.tooltipTheme,
+                          colorScheme.inverseSurface), value),
+                    ),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Horizontal padding',
+                value: _tooltipPadding(theme.tooltipTheme).horizontal,
+                min: 4,
+                max: 24,
+                divisions: 20,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    tooltipTheme: current.tooltipTheme.copyWith(
+                      padding: EdgeInsets.symmetric(horizontal: value / 2, vertical: _tooltipPadding(current.tooltipTheme).vertical / 2),
+                    ),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Vertical padding',
+                value: _tooltipPadding(theme.tooltipTheme).vertical,
+                min: 4,
+                max: 20,
+                divisions: 16,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    tooltipTheme: current.tooltipTheme.copyWith(
+                      padding: EdgeInsets.symmetric(horizontal: _tooltipPadding(current.tooltipTheme).horizontal / 2, vertical: value / 2),
+                    ),
+                  ),
+                ),
+              ),
+              DoubleSliderField(
+                label: 'Vertical offset',
+                value: theme.tooltipTheme.verticalOffset ?? 24,
+                min: 0,
+                max: 40,
+                divisions: 40,
+                onChanged: (value) => controller.update(
+                  (current) => current.copyWith(
+                    tooltipTheme: current.tooltipTheme.copyWith(verticalOffset: value),
                   ),
                 ),
               ),
@@ -742,10 +1074,12 @@ class _ButtonThemeEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = style?.backgroundColor?.resolve(const <MaterialState>{}) ??\n        Theme.of(context).colorScheme.primary;
-    final foreground = style?.foregroundColor?.resolve(const <MaterialState>{}) ??\n        Theme.of(context).colorScheme.onPrimary;
+    final background = style?.backgroundColor?.resolve(const <MaterialState>{}) ??
+        Theme.of(context).colorScheme.primary;
+    final foreground = style?.foregroundColor?.resolve(const <MaterialState>{}) ??
+        Theme.of(context).colorScheme.onPrimary;
     final elevation = style?.elevation?.resolve(const <MaterialState>{}) ?? 0;
-    final radius = _buttonRadius(style) ?? 12;
+    final radius = _buttonRadius(style);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -817,7 +1151,10 @@ double _buttonRadius(ButtonStyle? style) {
 
 double _borderRadiusValue(InputBorder? border) {
   if (border is OutlineInputBorder) {
-    return border.borderRadius.topLeft.x;
+    final borderRadius = border.borderRadius;
+    if (borderRadius is BorderRadius) {
+      return borderRadius.topLeft.x;
+    }
   }
   return 12;
 }
@@ -829,7 +1166,100 @@ Color? _borderColor(InputBorder? border) {
 
 double _cardRadius(ShapeBorder? shape) {
   if (shape is RoundedRectangleBorder) {
-    return shape.borderRadius.topLeft.x;
+    final borderRadius = shape.borderRadius;
+    if (borderRadius is BorderRadius) return borderRadius.topLeft.x;
   }
   return 16;
+}
+
+double? _shapeRadius(ShapeBorder? shape) {
+  if (shape is RoundedRectangleBorder) {
+    final borderRadius = shape.borderRadius;
+    if (borderRadius is BorderRadius) return borderRadius.topLeft.x;
+  }
+  return null;
+}
+
+Color _navLabelColor(NavigationBarThemeData theme, bool selected, Color fallback) {
+  final states = selected ? const {MaterialState.selected} : const <MaterialState>{};
+  return theme.labelTextStyle?.resolve(states)?.color ?? fallback;
+}
+
+Color _navIconColor(NavigationBarThemeData theme, bool selected, Color fallback) {
+  final states = selected ? const {MaterialState.selected} : const <MaterialState>{};
+  return theme.iconTheme?.resolve(states)?.color ?? fallback;
+}
+
+double _navIconSize(NavigationBarThemeData theme) {
+  return theme.iconTheme?.resolve(const {MaterialState.selected})?.size ??
+      theme.iconTheme?.resolve(const <MaterialState>{})?.size ??
+      24;
+}
+
+TextStyle _navBaseLabelStyle(NavigationBarThemeData theme, TextTheme textTheme) {
+  return theme.labelTextStyle?.resolve(const {MaterialState.selected}) ??
+      theme.labelTextStyle?.resolve(const <MaterialState>{}) ??
+      textTheme.labelMedium ??
+      const TextStyle(fontSize: 12);
+}
+
+NavigationBarThemeData _updateNavLabelColors(
+  NavigationBarThemeData theme,
+  TextTheme textTheme, {
+  Color? selected,
+  Color? unselected,
+}) {
+  final baseStyle = _navBaseLabelStyle(theme, textTheme);
+  final selectedColor = selected ?? _navLabelColor(theme, true, baseStyle.color ?? Colors.black);
+  final unselectedColor = unselected ?? _navLabelColor(theme, false, baseStyle.color ?? Colors.black);
+  final labelTextStyle = MaterialStateProperty.resolveWith<TextStyle?>((states) {
+    final isSelected = states.contains(MaterialState.selected);
+    final color = isSelected ? selectedColor : unselectedColor;
+    return baseStyle.copyWith(color: color);
+  });
+  return theme.copyWith(labelTextStyle: labelTextStyle);
+}
+
+NavigationBarThemeData _updateNavIconColors(
+  NavigationBarThemeData theme, {
+  Color? selected,
+  Color? unselected,
+}) {
+  final iconSize = _navIconSize(theme);
+  final selectedColor = selected ?? _navIconColor(theme, true, Colors.black);
+  final unselectedColor = unselected ?? _navIconColor(theme, false, Colors.black);
+  final iconTheme = MaterialStateProperty.resolveWith<IconThemeData?>((states) {
+    final isSelected = states.contains(MaterialState.selected);
+    final color = isSelected ? selectedColor : unselectedColor;
+    return IconThemeData(color: color, size: iconSize);
+  });
+  return theme.copyWith(iconTheme: iconTheme);
+}
+
+Color _tooltipBackground(TooltipThemeData theme, Color fallback) {
+  final decoration = theme.decoration;
+  if (decoration is BoxDecoration && decoration.color != null) return decoration.color!;
+  return fallback;
+}
+
+double? _tooltipRadius(TooltipThemeData theme) {
+  final decoration = theme.decoration;
+  if (decoration is BoxDecoration) {
+    final borderRadius = decoration.borderRadius;
+    if (borderRadius is BorderRadius) return borderRadius.topLeft.x;
+  }
+  return null;
+}
+
+EdgeInsets _tooltipPadding(TooltipThemeData theme) {
+  final padding = theme.padding;
+  if (padding is EdgeInsets) return padding;
+  return const EdgeInsets.symmetric(horizontal: 16, vertical: 8);
+}
+
+BoxDecoration _tooltipDecoration(TooltipThemeData theme, Color background, double? radius) {
+  return BoxDecoration(
+    color: background,
+    borderRadius: radius == null ? null : BorderRadius.circular(radius),
+  );
 }

@@ -6,7 +6,7 @@ class ThemeSerializer {
   ThemeSerializer._();
 
   static const String format = 'feme';
-  static const int version = 1;
+  static const int version = 2;
 
   static String toFeme(ThemeData theme) => const JsonEncoder.withIndent('  ').convert(toMap(theme));
 
@@ -26,7 +26,6 @@ class ThemeSerializer {
         'useMaterial3': theme.useMaterial3,
         'brightness': theme.brightness.name,
         'visualDensity': _encodeVisualDensity(theme.visualDensity),
-        'fontFamily': theme.fontFamily,
         'scaffoldBackgroundColor': _colorToInt(theme.scaffoldBackgroundColor),
         'colorScheme': _colorSchemeToMap(theme.colorScheme),
         'appBarTheme': _appBarThemeToMap(theme.appBarTheme),
@@ -42,6 +41,10 @@ class ThemeSerializer {
         'checkboxTheme': _checkboxThemeToMap(theme.checkboxTheme),
         'radioTheme': _radioThemeToMap(theme.radioTheme),
         'tabBarTheme': _tabBarThemeToMap(theme.tabBarTheme),
+        'snackBarTheme': _snackBarThemeToMap(theme.snackBarTheme),
+        'dialogTheme': _dialogThemeToMap(theme.dialogTheme),
+        'navigationBarTheme': _navigationBarThemeToMap(theme.navigationBarTheme),
+        'tooltipTheme': _tooltipThemeToMap(theme.tooltipTheme),
       },
     };
   }
@@ -61,11 +64,6 @@ class ThemeSerializer {
       brightness: brightness,
       colorScheme: colorScheme,
     );
-
-    final fontFamily = themeMap['fontFamily'] as String?;
-    if (fontFamily != null && fontFamily.trim().isNotEmpty) {
-      theme = theme.copyWith(fontFamily: fontFamily.trim());
-    }
 
     final scaffoldBackgroundColor = _colorFromInt(themeMap['scaffoldBackgroundColor']);
     if (scaffoldBackgroundColor != null) {
@@ -90,6 +88,10 @@ class ThemeSerializer {
       checkboxTheme: _checkboxThemeFromMap(themeMap['checkboxTheme'] as Map?),
       radioTheme: _radioThemeFromMap(themeMap['radioTheme'] as Map?),
       tabBarTheme: _tabBarThemeFromMap(themeMap['tabBarTheme'] as Map?),
+      snackBarTheme: _snackBarThemeFromMap(themeMap['snackBarTheme'] as Map?),
+      dialogTheme: _dialogThemeFromMap(themeMap['dialogTheme'] as Map?),
+      navigationBarTheme: _navigationBarThemeFromMap(themeMap['navigationBarTheme'] as Map?),
+      tooltipTheme: _tooltipThemeFromMap(themeMap['tooltipTheme'] as Map?),
     );
 
     return theme;
@@ -197,7 +199,7 @@ class ThemeSerializer {
     return scheme;
   }
 
-  static Map<String, dynamic> _appBarThemeToMap(AppBarTheme theme) {
+  static Map<String, dynamic> _appBarThemeToMap(AppBarThemeData theme) {
     return {
       'backgroundColor': theme.backgroundColor?.value,
       'foregroundColor': theme.foregroundColor?.value,
@@ -208,10 +210,10 @@ class ThemeSerializer {
     };
   }
 
-  static AppBarTheme _appBarThemeFromMap(Map? map) {
-    if (map == null) return const AppBarTheme();
+  static AppBarThemeData _appBarThemeFromMap(Map? map) {
+    if (map == null) return const AppBarThemeData();
     final data = map.cast<String, dynamic>();
-    return AppBarTheme(
+    return AppBarThemeData(
       backgroundColor: _colorFromInt(data['backgroundColor']),
       foregroundColor: _colorFromInt(data['foregroundColor']),
       elevation: (data['elevation'] as num?)?.toDouble(),
@@ -315,7 +317,7 @@ class ThemeSerializer {
     );
   }
 
-  static Map<String, dynamic> _cardThemeToMap(CardTheme theme) {
+  static Map<String, dynamic> _cardThemeToMap(CardThemeData theme) {
     final shape = theme.shape;
     double? radius;
     if (shape is RoundedRectangleBorder) {
@@ -331,11 +333,11 @@ class ThemeSerializer {
     };
   }
 
-  static CardTheme _cardThemeFromMap(Map? map) {
-    if (map == null) return const CardTheme();
+  static CardThemeData _cardThemeFromMap(Map? map) {
+    if (map == null) return const CardThemeData();
     final data = map.cast<String, dynamic>();
     final radius = (data['radius'] as num?)?.toDouble();
-    return CardTheme(
+    return CardThemeData(
       color: _colorFromInt(data['color']),
       elevation: (data['elevation'] as num?)?.toDouble(),
       shape: radius == null ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
@@ -358,12 +360,15 @@ class ThemeSerializer {
     );
   }
 
-  static Map<String, dynamic> _inputDecorationThemeToMap(InputDecorationTheme theme) {
+  static Map<String, dynamic> _inputDecorationThemeToMap(InputDecorationThemeData theme) {
     final border = theme.border;
     double? radius;
     Color? borderColor;
     if (border is OutlineInputBorder) {
-      radius = border.borderRadius.topLeft.x;
+      final borderRadius = border.borderRadius;
+      if (borderRadius is BorderRadius) {
+        radius = borderRadius.topLeft.x;
+      }
       borderColor = border.borderSide.color;
     }
     return {
@@ -374,13 +379,13 @@ class ThemeSerializer {
     };
   }
 
-  static InputDecorationTheme _inputDecorationThemeFromMap(Map? map) {
-    if (map == null) return const InputDecorationTheme();
+  static InputDecorationThemeData _inputDecorationThemeFromMap(Map? map) {
+    if (map == null) return const InputDecorationThemeData();
     final data = map.cast<String, dynamic>();
     final radius = (data['radius'] as num?)?.toDouble();
     final borderColor = _colorFromInt(data['borderColor']);
-    return InputDecorationTheme(
-      filled: data['filled'] as bool?,
+    return InputDecorationThemeData(
+      filled: (data['filled'] as bool?) ?? false,
       fillColor: _colorFromInt(data['fillColor']),
       border: radius == null
           ? null
@@ -405,7 +410,10 @@ class ThemeSerializer {
     final shape = style.shape?.resolve(const <MaterialState>{});
     double? radius;
     if (shape is RoundedRectangleBorder) {
-      radius = shape.borderRadius.topLeft.x;
+      final borderRadius = shape.borderRadius;
+      if (borderRadius is BorderRadius) {
+        radius = borderRadius.topLeft.x;
+      }
     }
     final padding = style.padding?.resolve(const <MaterialState>{});
     return {
@@ -554,7 +562,7 @@ class ThemeSerializer {
     );
   }
 
-  static Map<String, dynamic> _tabBarThemeToMap(TabBarTheme theme) {
+  static Map<String, dynamic> _tabBarThemeToMap(TabBarThemeData theme) {
     return {
       'labelColor': theme.labelColor?.value,
       'unselectedLabelColor': theme.unselectedLabelColor?.value,
@@ -562,13 +570,198 @@ class ThemeSerializer {
     };
   }
 
-  static TabBarTheme _tabBarThemeFromMap(Map? map) {
-    if (map == null) return const TabBarTheme();
+  static TabBarThemeData _tabBarThemeFromMap(Map? map) {
+    if (map == null) return const TabBarThemeData();
     final data = map.cast<String, dynamic>();
-    return TabBarTheme(
+    return TabBarThemeData(
       labelColor: _colorFromInt(data['labelColor']),
       unselectedLabelColor: _colorFromInt(data['unselectedLabelColor']),
       indicatorColor: _colorFromInt(data['indicatorColor']),
     );
+  }
+
+  static Map<String, dynamic> _snackBarThemeToMap(SnackBarThemeData theme) {
+    return {
+      'backgroundColor': theme.backgroundColor?.value,
+      'contentTextStyle': _textStyleToMap(theme.contentTextStyle),
+      'actionTextColor': theme.actionTextColor?.value,
+      'disabledActionTextColor': theme.disabledActionTextColor?.value,
+      'elevation': theme.elevation,
+      'behavior': theme.behavior?.name,
+      'radius': _shapeRadius(theme.shape),
+      'showCloseIcon': theme.showCloseIcon,
+      'closeIconColor': theme.closeIconColor?.value,
+    };
+  }
+
+  static SnackBarThemeData _snackBarThemeFromMap(Map? map) {
+    if (map == null) return const SnackBarThemeData();
+    final data = map.cast<String, dynamic>();
+    final radius = (data['radius'] as num?)?.toDouble();
+    return SnackBarThemeData(
+      backgroundColor: _colorFromInt(data['backgroundColor']),
+      contentTextStyle: _textStyleFromMap(data['contentTextStyle'] as Map?),
+      actionTextColor: _colorFromInt(data['actionTextColor']),
+      disabledActionTextColor: _colorFromInt(data['disabledActionTextColor']),
+      elevation: (data['elevation'] as num?)?.toDouble(),
+      behavior: _snackBarBehaviorFromString(data['behavior'] as String?),
+      shape: radius == null ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+      showCloseIcon: data['showCloseIcon'] as bool?,
+      closeIconColor: _colorFromInt(data['closeIconColor']),
+    );
+  }
+
+  static SnackBarBehavior? _snackBarBehaviorFromString(String? value) {
+    switch (value) {
+      case 'floating':
+        return SnackBarBehavior.floating;
+      case 'fixed':
+        return SnackBarBehavior.fixed;
+      default:
+        return null;
+    }
+  }
+
+  static Map<String, dynamic> _dialogThemeToMap(DialogThemeData theme) {
+    return {
+      'backgroundColor': theme.backgroundColor?.value,
+      'surfaceTintColor': theme.surfaceTintColor?.value,
+      'elevation': theme.elevation,
+      'titleTextStyle': _textStyleToMap(theme.titleTextStyle),
+      'contentTextStyle': _textStyleToMap(theme.contentTextStyle),
+      'radius': _shapeRadius(theme.shape),
+    };
+  }
+
+  static DialogThemeData _dialogThemeFromMap(Map? map) {
+    if (map == null) return const DialogThemeData();
+    final data = map.cast<String, dynamic>();
+    final radius = (data['radius'] as num?)?.toDouble();
+    return DialogThemeData(
+      backgroundColor: _colorFromInt(data['backgroundColor']),
+      surfaceTintColor: _colorFromInt(data['surfaceTintColor']),
+      elevation: (data['elevation'] as num?)?.toDouble(),
+      titleTextStyle: _textStyleFromMap(data['titleTextStyle'] as Map?),
+      contentTextStyle: _textStyleFromMap(data['contentTextStyle'] as Map?),
+      shape: radius == null ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+    );
+  }
+
+  static Map<String, dynamic> _navigationBarThemeToMap(NavigationBarThemeData theme) {
+    final selectedLabel = theme.labelTextStyle?.resolve(const {MaterialState.selected});
+    final unselectedLabel = theme.labelTextStyle?.resolve(const <MaterialState>{});
+    final selectedIcon = theme.iconTheme?.resolve(const {MaterialState.selected});
+    final unselectedIcon = theme.iconTheme?.resolve(const <MaterialState>{});
+    return {
+      'backgroundColor': theme.backgroundColor?.value,
+      'elevation': theme.elevation,
+      'indicatorColor': theme.indicatorColor?.value,
+      'labelStyle': _textStyleToMap(selectedLabel ?? unselectedLabel),
+      'labelColorSelected': selectedLabel?.color?.value,
+      'labelColorUnselected': unselectedLabel?.color?.value,
+      'iconColorSelected': selectedIcon?.color?.value,
+      'iconColorUnselected': unselectedIcon?.color?.value,
+      'iconSize': selectedIcon?.size ?? unselectedIcon?.size,
+    };
+  }
+
+  static NavigationBarThemeData _navigationBarThemeFromMap(Map? map) {
+    if (map == null) return const NavigationBarThemeData();
+    final data = map.cast<String, dynamic>();
+    final baseLabelStyle = _textStyleFromMap(data['labelStyle'] as Map?);
+    final labelSelected = _colorFromInt(data['labelColorSelected']);
+    final labelUnselected = _colorFromInt(data['labelColorUnselected']);
+    final iconSelected = _colorFromInt(data['iconColorSelected']);
+    final iconUnselected = _colorFromInt(data['iconColorUnselected']);
+    final iconSize = (data['iconSize'] as num?)?.toDouble();
+
+    final labelTextStyle = _navigationLabelStyle(baseLabelStyle, labelSelected, labelUnselected);
+    final iconTheme = _navigationIconTheme(iconSize, iconSelected, iconUnselected);
+
+    return NavigationBarThemeData(
+      backgroundColor: _colorFromInt(data['backgroundColor']),
+      elevation: (data['elevation'] as num?)?.toDouble(),
+      indicatorColor: _colorFromInt(data['indicatorColor']),
+      labelTextStyle: labelTextStyle,
+      iconTheme: iconTheme,
+    );
+  }
+
+  static MaterialStateProperty<TextStyle?>? _navigationLabelStyle(
+    TextStyle? base,
+    Color? selectedColor,
+    Color? unselectedColor,
+  ) {
+    if (base == null && selectedColor == null && unselectedColor == null) return null;
+    final baseStyle = base ?? const TextStyle();
+    return MaterialStateProperty.resolveWith((states) {
+      final isSelected = states.contains(MaterialState.selected);
+      final color = isSelected ? selectedColor ?? unselectedColor : unselectedColor ?? selectedColor;
+      return baseStyle.copyWith(color: color);
+    });
+  }
+
+  static MaterialStateProperty<IconThemeData?>? _navigationIconTheme(
+    double? size,
+    Color? selectedColor,
+    Color? unselectedColor,
+  ) {
+    if (size == null && selectedColor == null && unselectedColor == null) return null;
+    return MaterialStateProperty.resolveWith((states) {
+      final isSelected = states.contains(MaterialState.selected);
+      final color = isSelected ? selectedColor ?? unselectedColor : unselectedColor ?? selectedColor;
+      return IconThemeData(color: color, size: size);
+    });
+  }
+
+  static Map<String, dynamic> _tooltipThemeToMap(TooltipThemeData theme) {
+    final decoration = theme.decoration;
+    Color? backgroundColor;
+    double? radius;
+    if (decoration is BoxDecoration) {
+      backgroundColor = decoration.color;
+      final borderRadius = decoration.borderRadius;
+      if (borderRadius is BorderRadius) {
+        radius = borderRadius.topLeft.x;
+      }
+    }
+    final padding = theme.padding;
+    return {
+      'backgroundColor': backgroundColor?.value,
+      'textStyle': _textStyleToMap(theme.textStyle),
+      'radius': radius,
+      'paddingH': padding is EdgeInsets ? padding.horizontal : null,
+      'paddingV': padding is EdgeInsets ? padding.vertical : null,
+      'verticalOffset': theme.verticalOffset,
+    };
+  }
+
+  static TooltipThemeData _tooltipThemeFromMap(Map? map) {
+    if (map == null) return const TooltipThemeData();
+    final data = map.cast<String, dynamic>();
+    final radius = (data['radius'] as num?)?.toDouble();
+    final paddingH = (data['paddingH'] as num?)?.toDouble();
+    final paddingV = (data['paddingV'] as num?)?.toDouble();
+    return TooltipThemeData(
+      textStyle: _textStyleFromMap(data['textStyle'] as Map?),
+      decoration: radius == null && data['backgroundColor'] == null
+          ? null
+          : BoxDecoration(
+              color: _colorFromInt(data['backgroundColor']),
+              borderRadius: radius == null ? null : BorderRadius.circular(radius),
+            ),
+      padding: paddingH == null || paddingV == null
+          ? null
+          : EdgeInsets.symmetric(horizontal: paddingH / 2, vertical: paddingV / 2),
+      verticalOffset: (data['verticalOffset'] as num?)?.toDouble(),
+    );
+  }
+
+  static double? _shapeRadius(ShapeBorder? shape) {
+    if (shape is RoundedRectangleBorder) {
+      final borderRadius = shape.borderRadius;
+      if (borderRadius is BorderRadius) return borderRadius.topLeft.x;
+    }
+    return null;
   }
 }

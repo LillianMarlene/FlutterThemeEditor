@@ -118,6 +118,7 @@ class _PreviewScreenState extends State<PreviewScreen> with SingleTickerProvider
                 IconButton(
                   onPressed: () {},
                   icon: const Icon(Icons.favorite_border),
+                  tooltip: 'Tooltip preview',
                 ),
               ],
             ),
