@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,6 +7,7 @@ import 'controller/theme_editor_controller.dart';
 import 'screens/editor_screen.dart';
 import 'screens/preview_screen.dart';
 import 'serialization/theme_serializer.dart';
+import 'storage/theme_storage.dart';
 
 class FlutterThemeEditorApp extends StatefulWidget {
   const FlutterThemeEditorApp({
@@ -82,6 +85,7 @@ class _FlutterThemeEditorState extends State<FlutterThemeEditor> {
   late final ThemeEditorController _controller;
   late final bool _ownsController;
   int _index = 0;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -157,6 +161,24 @@ class _FlutterThemeEditorState extends State<FlutterThemeEditor> {
                 },
               ),
               ListTile(
+                leading: const Icon(Icons.save_outlined),
+                title: const Text('Save current theme'),
+                subtitle: const Text('Store a local theme snapshot'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showSaveDialog(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.collections_bookmark_outlined),
+                title: const Text('Saved themes'),
+                subtitle: const Text('Open a stored theme in the editor'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showSavedThemes(context);
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.download_outlined),
                 title: const Text('Import .feme'),
                 subtitle: const Text('Paste a theme JSON to apply'),
@@ -216,6 +238,162 @@ class _FlutterThemeEditorState extends State<FlutterThemeEditor> {
     );
   }
 
+  void _showSaveDialog(BuildContext context) {
+    final nameController = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Save current theme'),
+          content: TextField(
+            controller: nameController,
+            decoration: const InputDecoration(
+              labelText: 'Theme name',
+              hintText: 'My custom theme',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final name = nameController.text.trim();
+                if (name.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please enter a theme name')),
+                  );
+                  return;
+                }
+                Navigator.pop(context);
+                await _saveTheme(context, name);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _saveTheme(BuildContext context, String name) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final json = ThemeSerializer.toFeme(_controller.theme);
+      await ThemeStorage.saveTheme(name: name, json: json);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Theme \"$name\" saved')),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Save failed: ${error.toString()}')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _showSavedThemes(BuildContext context) {
+    Future<List<SavedTheme>> future = ThemeStorage.listThemes();
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            Future<void> reload() async {
+              setState(() {
+                future = ThemeStorage.listThemes();
+              });
+            }
+
+            return FutureBuilder<List<SavedTheme>>(
+              future: future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const SizedBox(
+                    height: 200,
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                final themes = snapshot.data ?? [];
+                if (themes.isEmpty) {
+                  return const SizedBox(
+                    height: 200,
+                    child: Center(child: Text('No saved themes yet')),
+                  );
+                }
+                return ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: themes.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final item = themes[index];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: _previewColor(item.json, Theme.of(context).colorScheme.primary),
+                      ),
+                      title: Text(item.name),
+                      subtitle: Text(_formatDate(item.createdAt)),
+                      onTap: () {
+                        Navigator.pop(context);
+                        _applySavedTheme(context, item);
+                      },
+                      trailing: PopupMenuButton<_SavedThemeAction>(
+                        onSelected: (action) async {
+                          if (action == _SavedThemeAction.rename) {
+                            final renamed = await _showRenameDialog(context, item.name);
+                            if (renamed == null) return;
+                            await ThemeStorage.renameTheme(id: item.id, name: renamed);
+                            await reload();
+                          } else if (action == _SavedThemeAction.delete) {
+                            final confirmed = await _confirmDelete(context, item.name);
+                            if (!confirmed) return;
+                            await ThemeStorage.deleteTheme(item.id);
+                            await reload();
+                          }
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: _SavedThemeAction.rename,
+                            child: Text('Rename'),
+                          ),
+                          PopupMenuItem(
+                            value: _SavedThemeAction.delete,
+                            child: Text('Delete'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _applySavedTheme(BuildContext context, SavedTheme item) {
+    try {
+      final theme = ThemeSerializer.fromFeme(item.json);
+      _controller.reset(theme);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Theme \"${item.name}\" loaded')),
+      );
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Load failed: ${error.toString()}')),
+      );
+    }
+  }
+
   void _showImportDialog(BuildContext context) {
     final controller = TextEditingController();
     showDialog<void>(
@@ -256,6 +434,79 @@ class _FlutterThemeEditorState extends State<FlutterThemeEditor> {
       },
     );
   }
+}
+
+enum _SavedThemeAction { rename, delete }
+
+Future<String?> _showRenameDialog(BuildContext context, String currentName) {
+  final controller = TextEditingController(text: currentName);
+  return showDialog<String>(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: const Text('Rename theme'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Theme name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final name = controller.text.trim();
+              if (name.isEmpty) return;
+              Navigator.pop(context, name);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+Future<bool> _confirmDelete(BuildContext context, String name) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: const Text('Delete theme'),
+        content: Text('Delete \"$name\"?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        ],
+      );
+    },
+  );
+  return result ?? false;
+}
+
+Color _previewColor(String json, Color fallback) {
+  try {
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return fallback;
+    final theme = decoded['theme'];
+    if (theme is! Map) return fallback;
+    final scheme = theme['colorScheme'];
+    if (scheme is! Map) return fallback;
+    final primary = scheme['primary'];
+    if (primary is int) return Color(primary);
+  } catch (_) {}
+  return fallback;
+}
+
+String _formatDate(DateTime value) {
+  final local = value.toLocal();
+  final date = '${local.year.toString().padLeft(4, '0')}-'
+      '${local.month.toString().padLeft(2, '0')}-'
+      '${local.day.toString().padLeft(2, '0')}';
+  final time = '${local.hour.toString().padLeft(2, '0')}:'
+      '${local.minute.toString().padLeft(2, '0')}';
+  return '$date $time';
 }
 
 ThemeData _defaultTheme() {
